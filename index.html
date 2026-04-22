@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tier List Maker | NJ NAMJIT</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* --- 1. Variables & Reset --- */
+:root {
+  --bg-body: #0f172a;
+  --bg-panel: #1e293b;
+  --bg-tier: #334155;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --border: #334155;
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --header-height: 60px;
+  --footer-height: 50px;
+  --sidebar-width: 340px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Prompt', 'Inter', sans-serif;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  height: 100vh; /* บังคับความสูงเท่าหน้าจอพอดี */
+  overflow: hidden; /* ปิด scroll หลักของหน้าเว็บ */
+}
+
+/* --- 2. Header --- */
+header {
+  height: var(--header-height);
+  background: rgba(15, 23, 42, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  z-index: 100;
+}
+header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: linear-gradient(to right, #60a5fa, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* --- 3. Main Layout (Flex/Grid) --- */
+main {
+  flex: 1; /* กินพื้นที่ที่เหลือระหว่าง Header และ Footer */
+  display: grid;
+  grid-template-columns: 1fr var(--sidebar-width);
+  width: 100%;
+  overflow: hidden; /* ป้องกันการดันความสูง */
+}
+
+/* Left: Tier Canvas */
+.tier-canvas {
+  padding: 2rem;
+  overflow-y: auto; /* ให้เลื่อนเฉพาะส่วนจัด Tier */
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+#tierContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Right: Tools Panel */
+.tools-panel {
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  height: 100%;
+  padding: 1.5rem;
+  overflow-y: auto; /* เลื่อนเฉพาะใน Sidebar */
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  box-shadow: -4px 0 15px rgba(0,0,0,0.1);
+}
+
+/* --- 4. Sidebar Components --- */
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.section-title {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.btn {
+  background: var(--bg-tier);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  padding: 0.7rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn:hover { background: #475569; transform: translateY(-1px); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: white; width: 100%; }
+.btn-primary:hover { background: var(--accent-hover); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+.btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1); }
+.btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
+
+.upload-zone {
+  background: var(--bg-body);
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  text-align: center;
+  transition: 0.3s;
+}
+.upload-zone:hover { border-color: var(--accent); }
+
+.btn-upload {
+  background: var(--accent); color: white; padding: 0.5rem 1rem;
+  border-radius: 6px; cursor: pointer; font-size: 0.85rem; display: inline-block; margin-top:0.5rem;
+}
+
+/* Pool */
+#pool {
+  background: var(--bg-body);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.8rem;
+  min-height: 150px;
+  flex-grow: 1; 
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.5rem;
+  overflow-y: auto;
+}
+
+#poolPlaceholder {
+  width: 100%; text-align: center; color: var(--text-muted);
+  font-size: 0.85rem; margin-top: 1rem;
+}
+
+/* --- 5. Tier Styles --- */
+.tier {
+  display: grid;
+  grid-template-columns: 100px 1fr 50px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  min-height: 110px;
+}
+.tier-label {
+  display: flex; justify-content: center; align-items: center; text-align: center;
+  font-weight: 700; font-size: 1.5rem; color: #000; padding: 0.5rem;
+  word-break: break-word;
+}
+.tier-content {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.8rem;
+}
+.tier-settings {
+  background: transparent; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 1.2rem; opacity: 0; transition: 0.2s;
+}
+.tier:hover .tier-settings { opacity: 1; }
+
+.item {
+  height: 80px; width: 80px;
+  border-radius: 6px; overflow: hidden; background: #fff;
+  cursor: grab; position: relative; flex-shrink: 0;
+}
+.item img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.item.text-card { background: linear-gradient(135deg, #f1f5f9, #cbd5e1); padding: 4px; text-align: center; display: flex; align-items: center; justify-content: center; }
+.item.text-card span { font-size: 0.8rem; font-weight: 600; color: #334155; }
+
+/* --- 6. Popups & Menus --- */
+#contextMenu {
+  position: absolute; display: none; background: #334155; border: 1px solid #475569;
+  border-radius: 6px; z-index: 2000; min-width: 140px; padding: 4px 0;
+}
+.ctx-item { padding: 8px 12px; cursor: pointer; font-size: 0.85rem; color: #f1f5f9; display: flex; gap: 8px; }
+.ctx-item:hover { background: var(--accent); }
+
+#popupOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; z-index: 999; }
+#settingsPopup {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.5rem; width: 300px; display: none; z-index: 1000;
+}
+
+/* --- 7. Footer (Fixed at Bottom) --- */
+footer {
+  height: var(--footer-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel); /* ใช้สีเดียวกับ Sidebar เพื่อความกลมกลืน */
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  body { overflow-y: auto; height: auto; }
+  main { grid-template-columns: 1fr; overflow: visible; }
+  .tools-panel { height: auto; border-left: none; border-top: 1px solid var(--border); }
+  footer { position: relative; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tier List Maker <span style="font-size:0.5em; color:var(--text-muted); font-weight:400;">by NJ NAMJIT</span></h1>
+  <button id="downloadBtnHeader" class="btn btn-primary" style="display:none;">📸 Save</button>
+</header>
+
+<main>
+  <section class="tier-canvas">
+    <div id="tierContainer"></div>
+  </section>
+
+  <aside class="tools-panel">
+    <div class="sidebar-section">
+      <div class="section-title">Actions</div>
+      <button class="btn btn-primary" id="downloadBtn">📸 บันทึกรูปภาพ (Save)</button>
+      <div class="actions-grid">
+        <button class="btn" id="addTierBtn">➕ เพิ่มแถว</button>
+        <button class="btn btn-danger" id="resetBtn">🗑️ รีเซ็ต</button>
+      </div>
+    </div>
+
+    <hr style="border:0; border-top:1px solid var(--border); width:100%; margin:0;">
+
+    <div class="sidebar-section">
+      <div class="section-title">Import Items</div>
+      <div class="upload-zone">
+        <div style="font-size: 1.5rem; margin-bottom: 0.2rem;">📂</div>
+        <div style="color: var(--text-muted); font-size: 0.8rem;">Drag & Drop / Paste</div>
+        <div style="margin-top:0.5rem; display:flex; gap:0.5rem; justify-content:center;">
+          <label for="fileInput" class="btn-upload">เลือกรูป</label>
+          <button id="addTextBtn" class="btn-upload" style="background:#64748b;">T+ ข้อความ</button>
+        </div>
+        <input type="file" id="fileInput" multiple accept="image/*" style="display:none;">
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div class="section-title">Images Pool</div>
+      <div id="pool">
+        <div id="poolPlaceholder">วางรูปที่นี่</div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  © 2025 NJ NAMJIT. All Rights Reserved.
+</footer>
+
+<div id="contextMenu">
+  <div class="ctx-item" id="ctxEdit">✏️ แก้ไขข้อความ</div>
+  <div class="ctx-item" id="ctxReturn">⬇️ เก็บเข้า Pool</div>
+  <div class="ctx-separator"></div>
+  <div class="ctx-item" id="ctxDelete" style="color:#fca5a5;">❌ ลบ</div>
+</div>
+
+<div id="popupOverlay"></div>
+<div id="settingsPopup">
+  <h3>ตั้งค่าแถว (Edit Row)</h3>
+  <div class="form-group">
+    <label>ชื่อแถว</label>
+    <input type="text" id="rankName">
+  </div>
+  <div class="form-group">
+    <label>สีพื้นหลัง</label>
+    <input type="color" id="rankColor">
+  </div>
+  <div class="popup-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:10px;">
+    <button class="btn" id="addTierAbove">⬆️ แทรกบน</button>
+    <button class="btn" id="addTierBelow">⬇️ แทรกล่าง</button>
+    <button class="btn" id="clearImages">🧹 ล้างรูป</button>
+    <button class="btn btn-danger" id="deleteTier">🗑️ ลบแถว</button>
+  </div>
+  <div class="popup-footer" style="margin-top:15px; text-align:right;">
+    <button class="btn" id="cancelSettings">ยกเลิก</button>
+    <button class="btn btn-primary" id="saveSettings">บันทึก</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+const defaultTiers = [
+  {name:"S", color:"#ef4444"}, {name:"A", color:"#f97316"},
+  {name:"B", color:"#eab308"}, {name:"C", color:"#84cc16"}, {name:"D", color:"#3b82f6"}
+];
+const tierContainer = document.getElementById("tierContainer");
+const pool = document.getElementById("pool");
+const poolPlaceholder = document.getElementById("poolPlaceholder");
+
+function createTier(label, color, index=null){
+  const tier = document.createElement("div");
+  tier.className = "tier";
+  const labelDiv = document.createElement("div");
+  labelDiv.className = "tier-label";
+  labelDiv.style.backgroundColor = color;
+  labelDiv.textContent = label;
+  const content = document.createElement("div");
+  content.className = "tier-content";
+  content.addEventListener("dragover", handleDragOver);
+  const settingsBtn = document.createElement("button");
+  settingsBtn.className = "tier-settings";
+  settingsBtn.innerHTML = "⚙️";
+  settingsBtn.onclick = () => openSettingsPopup(labelDiv, tier);
+  tier.appendChild(labelDiv);
+  tier.appendChild(content);
+  tier.appendChild(settingsBtn);
+  if(index !== null) tierContainer.insertBefore(tier, tierContainer.children[index]);
+  else tierContainer.appendChild(tier);
+}
+
+defaultTiers.forEach(t => createTier(t.name, t.color));
+
+function createItem(type, content) {
+  poolPlaceholder.style.display = 'none';
+  const div = document.createElement("div");
+  div.className = "item";
+  div.draggable = true;
+  div.addEventListener("dragstart", (e) => {
+    div.classList.add("dragging");
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  div.addEventListener("dragend", () => div.classList.remove("dragging"));
+  div.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    openContextMenu(e, div);
+  });
+  if (type === 'image') {
+    const img = document.createElement("img");
+    img.src = content;
+    div.appendChild(img);
+  } else {
+    div.classList.add('text-card');
+    const span = document.createElement("span");
+    span.textContent = content;
+    div.appendChild(span);
+    div.dataset.textValue = content;
+  }
+  pool.appendChild(div);
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  const container = e.currentTarget; 
+  const dragging = document.querySelector(".dragging");
+  if(!dragging) return;
+  const afterElement = getDragAfterElement(container, e.clientX, e.clientY);
+  if (afterElement == null) container.appendChild(dragging);
+  else container.insertBefore(dragging, afterElement);
+}
+
+pool.addEventListener("dragover", handleDragOver);
+
+function getDragAfterElement(container, x, y) {
+  const elements = [...container.querySelectorAll(".item:not(.dragging)")];
+  return elements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offsetX = x - (box.left + box.width / 2);
+    const offsetY = y - (box.top + box.height / 2);
+    const dist = Math.sqrt(offsetX*offsetX + offsetY*offsetY);
+    if (dist < closest.distance) return { distance: dist, element: child };
+    else return closest;
+  }, { distance: Number.POSITIVE_INFINITY }).element;
+}
+
+document.getElementById("fileInput").onchange = e => {
+  for(const file of e.target.files) processFile(file);
+  e.target.value = '';
+};
+
+window.addEventListener('paste', e => {
+  const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+  for (const item of items) if (item.kind === 'file') processFile(item.getAsFile());
+});
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => createItem('image', ev.target.result);
+  reader.readAsDataURL(file);
+}
+
+document.getElementById("addTextBtn").onclick = () => {
+  const text = prompt("ใส่ข้อความ:");
+  if(text && text.trim()) createItem('text', text.trim());
+};
+
+document.getElementById("addTierBtn").onclick = () => createTier("NEW", "#64748b");
+document.getElementById("resetBtn").onclick = () => { if(confirm("ล้างข้อมูลทั้งหมด?")) location.reload(); };
+
+document.getElementById("downloadBtn").onclick = async () => {
+  const gears = document.querySelectorAll(".tier-settings");
+  gears.forEach(g => g.style.display = "none");
+  const canvas = await html2canvas(tierContainer, { scale: 2, backgroundColor: "#0f172a", useCORS: true });
+  gears.forEach(g => g.style.removeProperty("display"));
+  const link = document.createElement("a");
+  link.download = "nj-tierlist.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+};
+
+const contextMenu = document.getElementById("contextMenu");
+let currentCtxItem = null;
+function openContextMenu(e, item) {
+  currentCtxItem = item;
+  const isText = item.classList.contains('text-card');
+  document.getElementById("ctxEdit").style.display = isText ? 'flex' : 'none';
+  contextMenu.style.display = 'block';
+  contextMenu.style.left = `${e.pageX}px`;
+  contextMenu.style.top = `${e.pageY}px`;
+}
+document.addEventListener('click', () => contextMenu.style.display = 'none');
+document.getElementById("ctxDelete").onclick = () => currentCtxItem && currentCtxItem.remove();
+document.getElementById("ctxReturn").onclick = () => currentCtxItem && pool.appendChild(currentCtxItem);
+document.getElementById("ctxEdit").onclick = () => {
+  if(currentCtxItem) {
+    const newText = prompt("แก้ไขข้อความ:", currentCtxItem.dataset.textValue);
+    if(newText) {
+      currentCtxItem.querySelector('span').textContent = newText;
+      currentCtxItem.dataset.textValue = newText;
+    }
+  }
+};
+
+let currentLabelDiv = null, currentTier = null;
+const popup = document.getElementById("settingsPopup"), overlay = document.getElementById("popupOverlay");
+function openSettingsPopup(labelDiv, tier){
+  currentLabelDiv = labelDiv; currentTier = tier;
+  document.getElementById("rankName").value = labelDiv.textContent;
+  document.getElementById("rankColor").value = rgbToHex(labelDiv.style.backgroundColor);
+  overlay.style.display = "block"; popup.style.display = "block";
+}
+function closePopup(){ overlay.style.display = "none"; popup.style.display = "none"; }
+document.getElementById("cancelSettings").onclick = closePopup;
+document.getElementById("saveSettings").onclick = () => {
+  if(currentLabelDiv){
+    currentLabelDiv.textContent = document.getElementById("rankName").value.trim() || " ";
+    currentLabelDiv.style.backgroundColor = document.getElementById("rankColor").value;
+  }
+  closePopup();
+};
+document.getElementById("clearImages").onclick = () => { if(confirm("ล้างรูป?")) currentTier.querySelector(".tier-content").innerHTML = ""; };
+document.getElementById("deleteTier").onclick = () => { if(confirm("ลบแถว?")) { currentTier.remove(); closePopup(); }};
+document.getElementById("addTierAbove").onclick = () => { createTier("NEW", "#64748b", [...tierContainer.children].indexOf(currentTier)); closePopup(); };
+document.getElementById("addTierBelow").onclick = () => { createTier("NEW", "#64748b", [...tierContainer.children].indexOf(currentTier)+1); closePopup(); };
+
+function rgbToHex(rgb){
+  if(!rgb || rgb.startsWith("#")) return rgb || "#000000";
+  const res = rgb.match(/\d+/g);
+  return res ? "#" + res.slice(0,3).map(x=>parseInt(x).toString(16).padStart(2,'0')).join('') : "#000000";
+}
+</script>
+</body>
+</html>
